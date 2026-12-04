@@ -51,6 +51,7 @@ collections:
           - Chapter general meeting
           - Emergency general meeting
           - Executive meeting
+          - Year-end event
         default: Chapter general meeting
       - name: date
         label: Date
