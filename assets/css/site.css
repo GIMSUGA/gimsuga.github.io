@@ -28,6 +28,7 @@
   --step-4: clamp(2.1rem, 1.5rem + 3vw, 3.2rem);
   --radius: 10px;
   --bottomnav: 64px;
+  --wrap: 780px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -70,7 +71,10 @@ a { color: var(--green-2); text-underline-offset: 0.18em; }
 
 .skip { position: absolute; left: 1rem; top: -4rem; min-height: 44px; display: inline-flex; align-items: center; background: var(--paper); color: var(--ink); padding: 0.5rem 1rem; z-index: 50; }
 .skip:focus { top: 0.5rem; }
-.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding-inline: 16px; }
+.wrap { width: 100%; max-width: var(--wrap); margin: 0 auto; padding-inline: 16px; }
+/* One reading column on every screen: text is capped at a readable line length (52-70 characters),
+   so cards and bars are held to the same width instead of stretching past it. Header, hero, body and
+   footer share one left and right edge. */
 main:focus { outline: none; }
 .muted { color: var(--muted); }
 .eyebrow { font-family: var(--sans); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green-2); font-weight: 600; }
