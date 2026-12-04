@@ -1,0 +1,35 @@
+{{- $c := hugo.Data.chapter -}}
+{{- /* What we ask people to include (the list), and the same four details as lines of the pre-typed message. */ -}}
+{{- $include := slice "your name" "the year you graduated, and your department" "the town where you live" "a member you know, if any" -}}
+{{- $lines := slice (printf "Hello. I am an Imo State University graduate in Ebonyi State and I would like to join the %s %s." $c.name $c.chapter) "" -}}
+{{- $lines = $lines | append "My name:" "Year I graduated, and my department:" "Town where I live:" "A member I know (if any):" -}}
+{{- $message := delimit $lines "\n" -}}
+{{- /* urlquery writes spaces as "+", which email apps show literally; use %20 instead. */ -}}
+{{- $encoded := replace (urlquery $message) "+" "%20" -}}
+<div class="wrap page">
+  <h1>{{ .Title }}</h1>
+  <div class="prose join-steps">{{ .Content }}</div>
+  <p class="callout">This website never shows payment details and never takes payments. If anyone sends you a payment link claiming to be from the chapter, check with the executive first.</p>
+
+  <section class="card stack stack--tight" id="contact" aria-labelledby="contact-heading">
+    <h2 id="contact-heading">Contact the chapter</h2>
+    {{- with $c.email }}
+    <p class="muted">This reaches the chapter's own contact, looked after by a chapter officer. The buttons start a message for you.</p>
+    <p>In your message, please include:</p>
+    <ul class="bullets">
+      {{- range $include }}
+      <li>{{ . }}</li>
+      {{- end }}
+    </ul>
+    <div class="btn-row">
+      {{- $subject := replace (urlquery "Joining the chapter") "+" "%20" }}
+      <a class="btn" href="mailto:{{ . }}?subject={{ $subject | safeURL }}&amp;body={{ $encoded | safeURL }}">Email the chapter</a>
+      {{- /* For a device whose email app doesn't open: copies the message, with the address on top, to paste
+             into any email. The address is never shown as text on the page. Shown only where copying works. */}}
+      <button class="btn btn--quiet" type="button" data-copy hidden data-copy-text="{{ printf "To: %s\nSubject: Joining the chapter\n\n%s" . $message }}">Copy the message</button>
+    </div>
+    {{- else }}
+    <p class="muted">The chapter's contact details will be added here soon. Until then, please ask a member you know.</p>
+    {{- end }}
+  </section>
+</div>

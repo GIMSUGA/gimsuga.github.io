@@ -1,0 +1,67 @@
+{{ define "main" }}
+{{- $today := now.Format "2006-01-02" -}}
+{{- $upcoming := slice }}{{ $past := slice -}}
+{{- range .Pages.ByDate }}{{ if ge (.Date.Format "2006-01-02") $today }}{{ $upcoming = $upcoming | append . }}{{ end }}{{ end -}}
+{{- /* Past: meetings that happened. A cancelled meeting drops off once its date has passed. */ -}}
+{{- range .Pages.ByDate.Reverse }}{{ if and (lt (.Date.Format "2006-01-02") $today) (not .Params.cancelled) }}{{ $past = $past | append . }}{{ end }}{{ end -}}
+{{- /* Past meetings are grouped by year, newest year first. The newest year is open; earlier years fold
+       away, so the page stays short however many years of meetings build up. */ -}}
+{{- $years := slice }}{{ range $past }}{{ $y := .Date.Format "2006" }}{{ if not (in $years $y) }}{{ $years = $years | append $y }}{{ end }}{{ end -}}
+<div class="wrap page">
+  <h1>{{ .Title }}</h1>
+  {{- $c := hugo.Data.chapter }}
+  {{- $fs := partial "first-sunday.html" . }}
+  {{- $fsIso := $fs.Format "2006-01-02" }}
+  {{- /* Upcoming: the next usual meeting (today included) and, on meeting day, the one after, worked
+         out from the first Sunday; plus any meeting an officer added, all in date order. An officer-added
+         meeting on the same date replaces the worked-out one. site.js does the same again by today's date. */}}
+  {{- $fs2 := "" }}{{ if eq $fsIso $today }}{{ $fs2 = partial "first-sunday-from.html" (dict "from" $fsIso "after" true) }}{{ end }}
+  {{- $fs2Iso := "" }}{{ with $fs2 }}{{ $fs2Iso = .Format "2006-01-02" }}{{ end }}
+  {{- $added := slice }}{{ range $upcoming }}{{ if not .Params.cancelled }}{{ $added = $added | append (.Date.Format "2006-01-02") }}{{ end }}{{ end }}
+  {{- $rows := slice }}
+  {{- range $upcoming }}{{ $rows = $rows | append (dict "date" (.Date.Format "2006-01-02") "html" (partial "meeting-item.html" .)) }}{{ end }}
+  {{- $rows = $rows | append (dict "date" $fsIso "html" (partial "meeting-auto-item.html" (dict "date" $fs "n" 1 "hidden" (in $added $fsIso)))) }}
+  {{- $rows = $rows | append (dict "date" (cond (ne $fs2Iso "") $fs2Iso "9999-12-31") "html" (partial "meeting-auto-item.html" (dict "date" $fs2 "n" 2 "hidden" (or (eq $fs2Iso "") (in $added $fs2Iso))))) }}
+  <p class="lede">{{ $c.meets }}. {{ $c.details }}.</p>
+
+  <section aria-labelledby="upcoming-heading" class="stack stack--tight">
+    <h2 id="upcoming-heading">Upcoming</h2>
+    <ul class="events" data-events-upcoming>
+      {{- range sort $rows "date" }}{{ .html }}{{ end }}
+    </ul>
+  </section>
+
+  <section aria-labelledby="past-heading" class="stack stack--tight">
+    <h2 id="past-heading">Past</h2>
+    {{- /* The last usual meeting, worked out from the first Sunday (skipping cancelled ones), unless
+           an officer has added that meeting themselves. site.js works it out again by today's date. */}}
+    {{- $last := partial "last-first-sunday.html" . }}
+    {{- $lastIso := "" }}{{ with $last }}{{ $lastIso = .Format "2006-01-02" }}{{ end }}
+    {{- $lastAdded := false }}{{ range $past }}{{ if eq (.Date.Format "2006-01-02") $lastIso }}{{ $lastAdded = true }}{{ end }}{{ end }}
+    <ul class="events events--past" data-last-meeting-list>
+      <li class="event card" data-last-meeting="{{ $lastIso }}"{{ if or (eq $lastIso "") $lastAdded }} hidden{{ end }}>
+        <div class="event__date" aria-hidden="true">
+          <span class="event__day" data-last-day>{{ with $last }}{{ .Format "2" }}{{ end }}</span>
+          <span class="event__month" data-last-month>{{ with $last }}{{ .Format "Jan" }}{{ end }}</span>
+        </div>
+        <div class="event__body">
+          <h3 class="card__title">{{ $c.meeting_name }}</h3>
+          <p class="muted"><time data-last-date datetime="{{ $lastIso }}">{{ with $last }}{{ .Format "Mon 2 Jan 2006" }}{{ end }}</time></p>
+        </div>
+      </li>
+    </ul>
+    <div class="years" data-events-past>
+      {{- range $i, $y := $years }}
+      {{- $inYear := where $past "Date.Year" (int $y) }}
+      <details class="year" data-year="{{ $y }}"{{ if eq $i 0 }} open{{ end }}>
+        <summary><span class="year__label">{{ $y }}</span> <span class="year__count muted" data-year-count>{{ len $inYear }} {{ if eq (len $inYear) 1 }}meeting{{ else }}meetings{{ end }}</span></summary>
+        <ul class="events events--past">
+          {{- range $inYear }}{{ partial "meeting-item.html" . }}{{ end }}
+        </ul>
+      </details>
+      {{- end }}
+    </div>
+    <p class="muted" data-events-past-none{{ if or $past (and (ne $lastIso "") (not $lastAdded)) }} hidden{{ end }}>No past meetings yet.</p>
+  </section>
+</div>
+{{ end }}
